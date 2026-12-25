@@ -1631,6 +1631,10 @@ window.TT_GAME_HTML = "<!DOCTYPE html>\n<html lang=\"vi\">\n<head>\n<meta charse
 @media (pointer:coarse){.loc-b{min-height:44px}}
 .ds-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 6px}
 .dsjump[hidden]{display:none}
+.dscard.an>:not(.ds-h){display:none!important}
+.dscard.an .ds-h .seg{display:none}
+.ds-hr{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ds-an{white-space:nowrap}
 .ds-dsh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 8px;color:#0F766E}
 .ds-nam{margin:2px 0 8px;font-size:15px;color:#334155}
 .ds-locsel{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#0F766E}
@@ -5859,6 +5863,21 @@ async function yTai() {
 }
 function yDoiNam(v) { store.set("tk69.nam", String(v)); yApDung(); locApplyQs(); locWidgets(); locRedraw(); }
 
+/* ---------- nút ẩn/hiện từng bộ số liệu ở trang Số liệu (nhớ theo máy) ---------- */
+function dsThu(m) {
+  const doc = () => new Set((store.get("tk69.thu") || "").split(",").filter(Boolean)), the = [...m.querySelectorAll(".dscard")], ca = m.querySelector("[data-dsall]");
+  const veCa = () => { const an = the.length > 0 && the.every(c => c.classList.contains("an")); ca.dataset.dsall = an ? "mo" : "thu"; ca.textContent = an ? "▾ Hiện tất cả bộ số liệu" : "▴ Ẩn tất cả bộ số liệu"; };
+  const dat = (c, an) => { c.classList.toggle("an", an); const b = c.querySelector("[data-dsan]"); b.setAttribute("aria-expanded", String(!an)); b.textContent = an ? "▾ Hiện" : "▴ Ẩn"; };
+  const luu = (cs, an) => { const s = doc(); cs.forEach(c => { dat(c, an); if (an) s.add(c.id.slice(3)); else s.delete(c.id.slice(3)); }); store.set("tk69.thu", [...s].join(",")); veCa(); if (!an) SIMDRAW.forEach(f => f()); };
+  const s0 = doc();
+  the.forEach(c => {
+    const b = document.createElement("button"), t = c.querySelector(".ds-h h2"); b.type = "button"; b.className = "btn ds-an"; b.dataset.dsan = ""; b.setAttribute("aria-describedby", t.id);
+    const g = document.createElement("span"), sg = c.querySelector(".ds-h > .seg"); g.className = "ds-hr"; sg.before(g); g.append(sg, b);
+    b.onclick = () => luu([c], !c.classList.contains("an")); c.dsMo = () => { if (c.classList.contains("an")) luu([c], false); }; dat(c, s0.has(c.id.slice(3)));
+  });
+  ca.onclick = () => luu(the, ca.dataset.dsall !== "mo"); veCa();
+}
+
 let LOCN = (() => { let v = ""; try { v = store.get("tk69.dp") || ""; } catch (e) { v = ""; } return LOC_NAMES.includes(v) ? v : LOC_QT; })();
 const locP = (n = LOCN) => LOCD.p.find(p => p.n === n) || LOCD.p.find(p => p.n === LOC_QT);
 const locS = (n = LOCN) => n === "Thành phố Hồ Chí Minh" ? "TP. Hồ Chí Minh" : n;
@@ -7890,9 +7909,10 @@ function drawData() {
   }).join("");
   $("#main").innerHTML = `<div class="ghead"><h1>Số liệu thống kê ${esc(locFull())}</h1><div class="ds-top">${sel}${yHop().chon}<button type="button" class="btn" data-locpick>📍 Chọn trên danh sách 34 tỉnh, thành phố</button><button type="button" class="btn" data-dsgt aria-controls="ds-gt" aria-expanded="${store.get("tk69.gt") !== "an"}">${store.get("tk69.gt") !== "an" ? "▴ Ẩn giới thiệu" : "▾ Hiện giới thiệu"}</button></div><div id="ds-gt"${store.get("tk69.gt") !== "an" ? "" : " hidden"}>${yHop().dong}
     <p>${YX ? `${nds} bộ số liệu của ${esc(N)} năm ${YX}. Mỗi bộ có biểu đồ, mô phỏng 3D, bảng số liệu ${Y_KHO.nam[0]} – ${Y_KHO.nam[Y_KHO.nam.length - 1]}, nguồn và câu hỏi luyện tập.` : `${nds} bộ số liệu chính thống của ${esc(N)} ${qt ? "từ <b>Niên giám Thống kê tỉnh Quảng Trị 2025</b> và" : "từ"} <b>Niên giám Thống kê tóm tắt ${YD}</b> (Cục Thống kê)${qt ? ", khí hậu theo <b>QCVN 02:2022/BXD</b>" : ""}. Mỗi bộ có biểu đồ, mô phỏng 3D, bảng số liệu, nguồn ghi số trang và câu hỏi luyện tập; các bài lớp 6 – 9 có thêm ${nq} câu hỏi dùng số liệu này (nhãn “Số liệu thật ${esc(N)}”). Địa giới theo 34 tỉnh, thành phố từ ngày 1/7/2025.${qt ? " Số liệu tỉnh Quảng Trị cũ năm 2024 (dùng trong bài giảng, kế hoạch bài dạy) xem ở cuối trang." : ""}`}</p></div></div>
-    <div class="ds-dsh"><b>Danh sách ${nds} bộ số liệu</b><button type="button" class="btn" data-dsds aria-controls="ds-ds" aria-expanded="${store.get("tk69.ds") !== "an"}">${store.get("tk69.ds") !== "an" ? "▴ Ẩn danh sách" : "▾ Hiện danh sách"}</button></div><nav class="dsjump" id="ds-ds" aria-label="Các bộ số liệu"${store.get("tk69.ds") !== "an" ? "" : " hidden"}>${chips}</nav>` + body;
+    <div class="ds-dsh"><b>Danh sách ${nds} bộ số liệu</b><button type="button" class="btn" data-dsds aria-controls="ds-ds" aria-expanded="${store.get("tk69.ds") !== "an"}">${store.get("tk69.ds") !== "an" ? "▴ Ẩn danh sách" : "▾ Hiện danh sách"}</button><button type="button" class="btn" data-dsall></button></div><nav class="dsjump" id="ds-ds" aria-label="Các bộ số liệu"${store.get("tk69.ds") !== "an" ? "" : " hidden"}>${chips}</nav>` + body;
   locAllDS().forEach(initDs);
   const m = $("#main");
+  dsThu(m);
   m.querySelector("[data-dsds]").onclick = e => { const b = e.currentTarget, g = $("#ds-ds"), an = !g.hidden; g.hidden = an; store.set("tk69.ds", an ? "an" : "hien"); b.setAttribute("aria-expanded", String(!an)); b.textContent = an ? "▾ Hiện danh sách" : "▴ Ẩn danh sách"; };
   m.querySelector("[data-dsgt]").onclick = e => { const b = e.currentTarget, g = $("#ds-gt"), an = !g.hidden; g.hidden = an; store.set("tk69.gt", an ? "an" : "hien"); b.setAttribute("aria-expanded", String(!an)); b.textContent = an ? "▾ Hiện giới thiệu" : "▴ Ẩn giới thiệu"; };
   m.querySelector("[data-namsel]").onchange = e => yDoiNam(+e.target.value);
@@ -12795,7 +12815,7 @@ function route(want) {
   } else if (r.g) setSelG(r.g);
   $("#main").classList.remove("is-ws"); labStop();
   if (r.data) { // trang "Số liệu Quảng Trị"
-    const target = () => { const el = r.ds && document.getElementById("ds-" + r.ds); if (el) { const dt = el.closest("details"); if (dt && !dt.open) dt.open = true; } return el; };
+    const target = () => { const el = r.ds && document.getElementById("ds-" + r.ds); if (el) { const dt = el.closest("details"); if (dt && !dt.open) dt.open = true; if (el.dsMo) el.dsMo(); } return el; };
     if (CUR && CUR.data && document.querySelector(".dsjump")) { CUR = r; const t1 = target(); if (t1) t1.scrollIntoView({block: "start"}); return; }
     leave(); CUR = r; SIMDRAW = []; CHARTS.length = 0;
     LOC_SEC = locSections(); drawGrades(0); drawSideData(); drawData();
