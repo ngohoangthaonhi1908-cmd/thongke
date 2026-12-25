@@ -1,0 +1,58 @@
+name: Cập nhật số liệu và đăng web
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1"   # 10:17 sáng thứ Hai hằng tuần (giờ Việt Nam)
+  workflow_dispatch:        # nút chạy tay "Run workflow"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: trang-web
+  cancel-in-progress: false
+
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.dang.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Đọc số liệu từ Cục Thống kê
+        id: solieu
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/moi"
+          "$RUNNER_TEMP/moi/bin/pip" -q install requests beautifulsoup4 lxml
+          "$RUNNER_TEMP/moi/bin/python" cap_nhat.py
+
+      - name: Lưu số liệu mới vào kho
+        if: steps.solieu.outcome == 'success'
+        run: |
+          git config user.name "Tự động cập nhật"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/so-lieu.json
+          git diff --cached --quiet || (git commit -m "Cập nhật số liệu" && git push)
+
+      - name: Chuẩn bị trang web
+        run: mkdir -p _site/data && cp index.html _site/ && cp data/so-lieu.json _site/data/
+
+      - uses: actions/upload-pages-artifact@v3
+
+      - name: Đăng lên GitHub Pages
+        id: dang
+        uses: actions/deploy-pages@v5
+
+      - name: Báo lỗi nếu không đọc được số liệu
+        if: steps.solieu.outcome == 'failure'
+        run: |
+          echo "::error::Trang web vẫn chạy với số liệu cũ, nhưng lần này không đọc được Cục Thống kê. Mở bước 'Đọc số liệu' để xem lý do."
+          exit 1
